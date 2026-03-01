@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apps — J.A.R.V.I.S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #01050A; --blue: #00BFFF; --blue2: #0080FF; --cyan: #00E5FF;
+      --text: #C8E6FF; --muted: #4A7A99; --border: rgba(0,191,255,0.2); --green: #00FF88;
+    }
+    body { font-family: 'Rajdhani', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    body::before {
+      content:''; position:fixed; inset:0; z-index:0;
+      background: repeating-linear-gradient(0deg,transparent,transparent 49px,rgba(0,191,255,0.02) 50px),
+                  repeating-linear-gradient(90deg,transparent,transparent 49px,rgba(0,191,255,0.02) 50px);
+    }
+    header {
+      position:fixed; top:0; left:0; right:0; z-index:100; height:60px;
+      display:flex; align-items:center; padding:0 2rem;
+      background:rgba(1,5,10,0.9); backdrop-filter:blur(12px); border-bottom:1px solid var(--border);
+    }
+    .logo { font-family:'Orbitron',sans-serif; font-size:1.2rem; font-weight:900; letter-spacing:4px; color:var(--blue); text-shadow:0 0 20px var(--blue); }
+    .back { margin-left:2rem; color:var(--muted); text-decoration:none; font-size:0.85rem; letter-spacing:1px; padding:0.3rem 0.8rem; border:1px solid var(--border); border-radius:4px; transition:all .2s; }
+    .back:hover { color:var(--blue); border-color:var(--blue); }
+    .page { position:relative; z-index:1; padding:80px 2rem 2rem; max-width:1200px; margin:0 auto; }
+    .page-title { font-family:'Orbitron',sans-serif; font-size:1.4rem; font-weight:700; color:var(--blue); letter-spacing:3px; text-transform:uppercase; margin-bottom:0.5rem; }
+    .page-sub { color:var(--muted); font-size:0.85rem; letter-spacing:1px; margin-bottom:2rem; }
+    .tabs { display:flex; gap:0.5rem; margin-bottom:1.5rem; border-bottom:1px solid var(--border); padding-bottom:0; }
+    .tab { padding:0.6rem 1.2rem; cursor:pointer; background:none; border:none; border-bottom:2px solid transparent; margin-bottom:-1px; color:var(--muted); font-family:'Rajdhani',sans-serif; font-size:0.85rem; letter-spacing:1.5px; text-transform:uppercase; transition:all .2s; }
+    .tab.active { color:var(--blue); border-bottom-color:var(--blue); }
+    .tab-content { display:none; } .tab-content.active { display:block; }
+    input[type=text] {
+      width:100%; max-width:400px; padding:0.65rem 1rem; margin-bottom:1.5rem;
+      background:rgba(0,20,50,0.6); border:1px solid var(--border); border-radius:6px;
+      color:var(--text); font-family:'Rajdhani',sans-serif; font-size:0.9rem; outline:none;
+    }
+    input[type=text]:focus { border-color:var(--blue2); }
+    input[type=text]::placeholder { color:var(--muted); }
+    .app-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:0.75rem; }
+    .app-card {
+      padding:0.85rem 1rem; background:rgba(0,15,35,0.7); border:1px solid var(--border); border-radius:8px;
+      cursor:pointer; transition:all .15s; overflow:hidden;
+    }
+    .app-card:hover { border-color:rgba(0,191,255,0.5); background:rgba(0,40,100,0.3); }
+    .app-name { font-size:0.85rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .app-path { font-size:0.68rem; color:var(--muted); margin-top:0.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .webapp-row {
+      display:flex; align-items:center; gap:1rem; padding:0.75rem 1rem;
+      background:rgba(0,15,35,0.7); border:1px solid var(--border); border-radius:8px;
+      cursor:pointer; transition:all .15s; margin-bottom:0.5rem;
+    }
+    .webapp-row:hover { border-color:rgba(0,191,255,0.5); background:rgba(0,40,100,0.3); }
+    .webapp-icon { font-size:1.4rem; width:30px; text-align:center; }
+    .webapp-info { flex:1; }
+    .webapp-nm { font-size:0.9rem; }
+    .webapp-url { font-size:0.75rem; color:var(--muted); }
+    .webapp-open { font-size:0.75rem; color:var(--blue); letter-spacing:1px; text-transform:uppercase; }
+    .count-badge { font-family:'Orbitron',sans-serif; font-size:1.5rem; color:var(--blue); display:inline-block; margin-right:0.5rem; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">J.A.R.V.I.S</div>
+  <a href="/" class="back">← Dashboard</a>
+</header>
+
+<div class="page">
+  <div class="page-title">System Catalog</div>
+  <div class="page-sub">Complete scan of your system · {{ system.scanned_at }}</div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('desktop', this)">Desktop Apps <span id="desktop-count">({{ system.apps_count }})</span></button>
+    <button class="tab" onclick="switchTab('web', this)">Web Services ({{ system.web_apps_count }})</button>
+    <button class="tab" onclick="switchTab('browsers', this)">Browsers ({{ system.browsers_count }})</button>
+  </div>
+
+  <!-- DESKTOP APPS -->
+  <div class="tab-content active" id="tab-desktop">
+    <input type="text" id="search-apps" placeholder="🔍 Filter applications…" oninput="filterApps()">
+    <div class="app-grid" id="app-grid">
+      {% for app in system.apps %}
+      <div class="app-card" onclick="openApp('{{ app.name }}')">
+        <div class="app-name">{{ app.name }}</div>
+        {% if app.path %}<div class="app-path">{{ app.path }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- WEB APPS -->
+  <div class="tab-content" id="tab-web">
+    {% for app in system.web_apps %}
+    <div class="webapp-row" onclick="openUrl('{{ app.url }}')">
+      <div class="webapp-icon">{{ app.icon }}</div>
+      <div class="webapp-info">
+        <div class="webapp-nm">{{ app.name }}</div>
+        <div class="webapp-url">{{ app.url }}</div>
+      </div>
+      <div class="webapp-open">OPEN →</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- BROWSERS -->
+  <div class="tab-content" id="tab-browsers">
+    {% if system.browsers %}
+      {% for b in system.browsers %}
+      <div class="webapp-row">
+        <div class="webapp-icon">🌐</div>
+        <div class="webapp-info">
+          <div class="webapp-nm">{{ b.name }}</div>
+          <div class="webapp-url">{{ b.path }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--muted);padding:1rem;">No browser paths detected automatically. Browsers may still be accessible via system defaults.</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+function filterApps() {
+  const q = document.getElementById('search-apps').value.toLowerCase();
+  document.querySelectorAll('#app-grid .app-card').forEach(card => {
+    card.style.display = card.querySelector('.app-name').textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+async function openApp(name) {
+  await fetch('/api/open', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({target: name}) });
+}
+async function openUrl(url) {
+  await fetch('/api/open-url', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url}) });
+}
+</script>
+</body>
+</html>
